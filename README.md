@@ -43,6 +43,8 @@ Through this LinkedIn MCP server, AI assistants like Claude can connect to your 
 | `get_company_posts` | Get recent posts from a company's LinkedIn feed | working |
 | `search_jobs` | Search for jobs with keywords and location filters | working |
 | `search_people` | Search for people by keywords and location | working |
+| `search_posts` | Search for posts (content) by keywords and optional location | working |
+| `get_feed` | Load your LinkedIn home feed (scrolls main column like other pages) | working |
 | `get_job_details` | Get detailed information about a specific job posting | working |
 | `close_session` | Close browser session and clean up resources | working |
 

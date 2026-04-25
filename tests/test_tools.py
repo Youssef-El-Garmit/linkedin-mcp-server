@@ -33,6 +33,7 @@ def _make_mock_extractor(scrape_result: dict) -> MagicMock:
     mock.get_conversation = AsyncMock(return_value=scrape_result)
     mock.search_conversations = AsyncMock(return_value=scrape_result)
     mock.send_message = AsyncMock(return_value=scrape_result)
+    mock.search_posts = AsyncMock(return_value=scrape_result)
     mock.extract_page = AsyncMock(
         return_value=ExtractedSection(text="some text", references=[])
     )
@@ -360,6 +361,78 @@ class TestPersonTool:
                 "connect_with_person",
                 {"linkedin_username": "test"},
             )
+
+
+class TestFeedTools:
+    async def test_search_posts(self, mock_context):
+        expected = {
+            "url": "https://www.linkedin.com/search/results/content/?keywords=python+MCP",
+            "sections": {"search_results": "Post 1\nPost 2"},
+        }
+        mock_extractor = _make_mock_extractor(expected)
+
+        from linkedin_mcp_server.tools.feed import register_feed_tools
+
+        mcp = FastMCP("test")
+        register_feed_tools(mcp)
+
+        tool_fn = await get_tool_fn(mcp, "search_posts")
+        result = await tool_fn("python MCP", mock_context, extractor=mock_extractor)
+        assert "search_results" in result["sections"]
+        mock_extractor.search_posts.assert_awaited_once_with("python MCP", None)
+
+    async def test_search_posts_with_location(self, mock_context):
+        expected = {
+            "url": (
+                "https://www.linkedin.com/search/results/content/"
+                "?keywords=AI&location=London"
+            ),
+            "sections": {"search_results": "..."},
+        }
+        mock_extractor = _make_mock_extractor(expected)
+
+        from linkedin_mcp_server.tools.feed import register_feed_tools
+
+        mcp = FastMCP("test")
+        register_feed_tools(mcp)
+
+        tool_fn = await get_tool_fn(mcp, "search_posts")
+        await tool_fn("AI", mock_context, location="London", extractor=mock_extractor)
+        mock_extractor.search_posts.assert_awaited_once_with("AI", "London")
+
+    async def test_get_feed(self, mock_context):
+        mock_extractor = MagicMock()
+        mock_extractor.extract_page = AsyncMock(
+            return_value=ExtractedSection(text="Feed item", references=[])
+        )
+
+        from linkedin_mcp_server.tools.feed import register_feed_tools
+
+        mcp = FastMCP("test")
+        register_feed_tools(mcp)
+
+        tool_fn = await get_tool_fn(mcp, "get_feed")
+        result = await tool_fn(mock_context, extractor=mock_extractor)
+        assert result["sections"]["feed"] == "Feed item"
+        assert result["url"] == "https://www.linkedin.com/feed/"
+        mock_extractor.extract_page.assert_awaited_once()
+        call_kwargs = mock_extractor.extract_page.call_args.kwargs
+        assert call_kwargs["max_scrolls"] == 10
+
+    async def test_get_feed_passes_max_scrolls(self, mock_context):
+        mock_extractor = MagicMock()
+        mock_extractor.extract_page = AsyncMock(
+            return_value=ExtractedSection(text="x", references=[])
+        )
+
+        from linkedin_mcp_server.tools.feed import register_feed_tools
+
+        mcp = FastMCP("test")
+        register_feed_tools(mcp)
+
+        tool_fn = await get_tool_fn(mcp, "get_feed")
+        await tool_fn(mock_context, max_scrolls=7, extractor=mock_extractor)
+        assert mock_extractor.extract_page.call_args.kwargs["max_scrolls"] == 7
 
 
 class TestCompanyTools:
@@ -751,6 +824,8 @@ class TestToolTimeouts:
             "connect_with_person",
             "get_sidebar_profiles",
             "search_people",
+            "search_posts",
+            "get_feed",
             "get_company_profile",
             "get_company_posts",
             "get_job_details",

@@ -2214,6 +2214,47 @@ class LinkedInExtractor:
             result["section_errors"] = section_errors
         return result
 
+    async def search_posts(
+        self,
+        keywords: str,
+        location: str | None = None,
+    ) -> dict[str, Any]:
+        """Search LinkedIn content (posts) and extract the results page.
+
+        Uses the same navigate / wait-for-main / scroll / innerText path as
+        ``search_people`` (``extract_page``), including search-result hydration
+        waits built into ``_extract_page_once``.
+
+        Returns:
+            {url, sections: {name: text}}
+        """
+        params = f"keywords={quote_plus(keywords)}"
+        if location:
+            params += f"&location={quote_plus(location)}"
+
+        url = f"https://www.linkedin.com/search/results/content/?{params}"
+        extracted = await self.extract_page(url, section_name="search_results")
+
+        sections: dict[str, str] = {}
+        references: dict[str, list[Reference]] = {}
+        section_errors: dict[str, dict[str, Any]] = {}
+        if extracted.text and extracted.text != _RATE_LIMITED_MSG:
+            sections["search_results"] = extracted.text
+            if extracted.references:
+                references["search_results"] = extracted.references
+        elif extracted.error:
+            section_errors["search_results"] = extracted.error
+
+        result: dict[str, Any] = {
+            "url": url,
+            "sections": sections,
+        }
+        if references:
+            result["references"] = references
+        if section_errors:
+            result["section_errors"] = section_errors
+        return result
+
     async def get_inbox(self, limit: int = 20) -> dict[str, Any]:
         """List recent conversations from the messaging inbox."""
         url = "https://www.linkedin.com/messaging/"

@@ -390,6 +390,8 @@ def _tool_name_for_context(payload: dict[str, Any]) -> str | None:
         "get_job_details",
         "search_jobs",
         "search_people",
+        "search_posts",
+        "get_feed",
         "close_session",
     }:
         return context
@@ -402,6 +404,8 @@ def _tool_name_for_context(payload: dict[str, Any]) -> str | None:
         target_url = str(payload.get("target_url") or "")
         if "/search/results/people" in target_url:
             return "search_people"
+        if "/search/results/content" in target_url:
+            return "search_posts"
         if "/jobs/search" in target_url:
             return "search_jobs"
 

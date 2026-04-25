@@ -78,6 +78,14 @@
       "description": "Search for people on LinkedIn by keywords and location"
     },
     {
+      "name": "search_posts",
+      "description": "Search LinkedIn posts (content) by keywords and optional location"
+    },
+    {
+      "name": "get_feed",
+      "description": "Load the signed-in member's LinkedIn home feed as scrollable main-column text"
+    },
+    {
       "name": "get_inbox",
       "description": "List recent conversations from the LinkedIn messaging inbox"
     },

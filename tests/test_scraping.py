@@ -1790,6 +1790,50 @@ class TestSearchJobs:
         assert "references" not in result
 
 
+class TestSearchPosts:
+    """Tests for content (post) search via extract_page."""
+
+    async def test_search_posts_uses_content_search_url(self, mock_page):
+        extractor = LinkedInExtractor(mock_page)
+        with patch.object(
+            extractor,
+            "extract_page",
+            new_callable=AsyncMock,
+            return_value=extracted("Post A\nPost B", []),
+        ) as mock_extract:
+            result = await extractor.search_posts("machine learning", "Berlin")
+
+        mock_extract.assert_awaited_once()
+        call_url = mock_extract.call_args[0][0]
+        assert "/search/results/content/" in call_url
+        assert "keywords=" in call_url
+        assert "location=" in call_url
+        assert result["sections"]["search_results"] == "Post A\nPost B"
+        assert result["url"] == call_url
+
+    async def test_search_posts_omits_orphaned_references(self, mock_page):
+        extractor = LinkedInExtractor(mock_page)
+        with patch.object(
+            extractor,
+            "extract_page",
+            new_callable=AsyncMock,
+            return_value=extracted(
+                "",
+                [
+                    {
+                        "kind": "person",
+                        "url": "/in/testuser/",
+                        "text": "Test User",
+                    }
+                ],
+            ),
+        ):
+            result = await extractor.search_posts("python")
+
+        assert result["sections"] == {}
+        assert "references" not in result
+
+
 class TestStripLinkedInNoise:
     def test_strips_footer(self):
         text = "Bill Gates\nChair, Gates Foundation\n\nAbout\nAccessibility\nTalent Solutions\nCareers"
